@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 
-	"github.com/canonical/jimm-go-sdk/v3/names"
+	"github.com/canonical/jimm-go-sdk/v4/names"
 )
 
 func TestParseGroupTag(t *testing.T) {
