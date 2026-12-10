@@ -8,7 +8,7 @@ import (
 
 	qt "github.com/frankban/quicktest"
 
-	"github.com/canonical/jimm-go-sdk/v3/names"
+	"github.com/canonical/jimm-go-sdk/v4/names"
 )
 
 func TestIsValidServiceAccountId(t *testing.T) {

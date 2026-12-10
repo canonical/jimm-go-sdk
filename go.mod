@@ -1,4 +1,4 @@
-module github.com/canonical/jimm-go-sdk/v3
+module github.com/canonical/jimm-go-sdk/v4
 
 go 1.21
 

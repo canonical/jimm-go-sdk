@@ -5,6 +5,7 @@ package params
 import (
 	"time"
 
+	"github.com/juju/juju/core/semversion"
 	jujuparams "github.com/juju/juju/rpc/params"
 )
 
@@ -184,6 +185,13 @@ type ControllerInfo struct {
 	// Status contains the current status of the controller. The status
 	// will either be "available", "deprecated", or "unavailable".
 	Status jujuparams.EntityStatus `json:"status"`
+
+	// CreatedAt is when the controller was added to JAAS.
+	CreatedAt time.Time `json:"created-at" yaml:",omitempty"`
+
+	// Priority is the region priority for the filtered cloud
+	// region. It is only set when the cloud filter is set.
+	Priority int `json:"priority,omitempty" yaml:",omitempty"`
 }
 
 // ControllerDetails describes a controller details returned by ShowController.
@@ -261,6 +269,25 @@ type FindAuditEventsRequest struct {
 	// SortTime will sort by most recent (time descending) when true.
 	// When false no explicit ordering will be applied.
 	SortTime bool `json:"sortTime,omitempty"`
+}
+
+// A ListControllersRequest is the request that is sent in a
+// ListControllers method. All fields are optional.
+type ListControllersRequest struct {
+	// CloudTag and CloudRegion filter by served cloud region.
+	// CloudRegion is required when CloudTag is set.
+	CloudTag    string `json:"cloud-tag,omitempty"`
+	CloudRegion string `json:"cloud-region,omitempty"`
+
+	// Version is a major ("4") or major.minor ("4.1").
+	Version string `json:"version,omitempty"`
+
+	// Status is available, deprecated or unavailable.
+	Status string `json:"status,omitempty"`
+
+	// OrderBy is a list of key:direction pairs, for example
+	// "version:desc,priority:desc,created_at:desc,name:asc".
+	OrderBy string `json:"order-by,omitempty"`
 }
 
 // A ListControllersResponse is the response that is sent in a
@@ -424,6 +451,27 @@ type RemoveControllerProfileRequest struct {
 	Name string `json:"name" yaml:"name"`
 }
 
+// UpgradeControllerRequest holds the parameters for upgrading a controller's agent.
+type UpgradeControllerRequest struct {
+	// ControllerName is the name of the controller to upgrade.
+	ControllerName string `json:"controller-name" yaml:"controller-name"`
+	// TargetVersion is the version to upgrade to. The zero value means
+	// "let the controller pick the best available patch release".
+	TargetVersion semversion.Number `json:"target-version" yaml:"target-version"`
+	// AgentStream is the agent stream to use. Empty means the default stream.
+	AgentStream string `json:"agent-stream,omitempty" yaml:"agent-stream,omitempty"`
+	// IgnoreAgentVersions skips the agent version sanity check.
+	IgnoreAgentVersions bool `json:"ignore-agent-versions,omitempty" yaml:"ignore-agent-versions,omitempty"`
+	// DryRun reports the chosen version without applying the upgrade.
+	DryRun bool `json:"dry-run,omitempty" yaml:"dry-run,omitempty"`
+}
+
+// UpgradeControllerResponse holds the result of upgrading a controller's agent.
+type UpgradeControllerResponse struct {
+	// ChosenVersion is the version the controller will upgrade to.
+	ChosenVersion semversion.Number `json:"chosen-version" yaml:"chosen-version"`
+}
+
 // UpgradeToRequest holds the parameters for phase 1 for automated upgrades.
 type UpgradeToRequest struct {
 	// ModelUUIDs are the UUIDs of the models to upgrade.
@@ -471,7 +519,52 @@ type ImportModelRequest struct {
 
 	// Owner specifies the new owner of the model after import.
 	// Can be empty to skip switching the owner.
+	//
+	// NOTICE: This field is deprecated and will return an error
+	// if set.
 	Owner string `json:"owner"`
+}
+
+// A RecoverModelCredentialRequest holds a request to recover a lost cloud
+// credential (for example after a Vault outage) by fetching its secret
+// contents from a controller that hosts a model using the credential and
+// storing them back into JIMM's credential store.
+type RecoverModelCredentialRequest struct {
+	// CredentialTag is the tag of the cloud credential to recover,
+	// e.g. "cloudcred-aws_alice@canonical.com_default".
+	// It is ignored when All is true.
+	CredentialTag string `json:"credential-tag"`
+
+	// All indicates that every cloud credential known to JIMM should be
+	// recovered rather than a single credential identified by CredentialTag.
+	All bool `json:"all"`
+
+	// DryRun, when true, performs all read operations (verifying that the
+	// credential secrets can be fetched from a controller) but does NOT
+	// write the recovered secrets back into JIMM's credential store.
+	DryRun bool `json:"dry-run,omitempty"`
+}
+
+// A RecoverModelCredentialResult holds the outcome of recovering a single
+// cloud credential.
+type RecoverModelCredentialResult struct {
+	// CredentialTag is the tag of the cloud credential.
+	CredentialTag string `json:"credential-tag"`
+
+	// Recovered is true if the credential secrets were successfully fetched
+	// from a controller and stored back into JIMM's credential store.
+	// When DryRun was set on the request, Recovered is true if the secrets
+	// could be fetched but were NOT written back.
+	Recovered bool `json:"recovered"`
+
+	// Error contains a human-readable reason when Recovered is false.
+	Error string `json:"error,omitempty"`
+}
+
+// A RecoverModelCredentialResponse holds the results of a recover request.
+type RecoverModelCredentialResponse struct {
+	// Results holds one entry per credential that was processed.
+	Results []RecoverModelCredentialResult `json:"results"`
 }
 
 // Authorisation request parameters / responses:
