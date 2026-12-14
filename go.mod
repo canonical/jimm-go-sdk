@@ -6,7 +6,7 @@ require (
 	github.com/frankban/quicktest v1.14.6
 	github.com/google/uuid v1.6.0
 	github.com/juju/errors v1.0.0
-	// v3.5.3
+	// Juju main (4.2-beta1)
 	github.com/juju/juju v0.0.0-20261210063833-3010e1d6739f
 	github.com/juju/names/v6 v6.0.0
 	github.com/stretchr/testify v1.11.1
